@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Attendance System{% endblock %}</title>
+    <meta name="description" content="AI-powered Smart Attendance System using Face Recognition">
+    <!-- Tailwind CSS -->
+    <script src="{{ url_for('static', filename='js/tailwindcss.js') }}"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4f46e5',
+                        secondary: '#4338ca',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/all.min.css') }}">
+    <!-- Google Font -->
+    <link href="{{ url_for('static', filename='css/inter.css') }}" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="{{ url_for('static', filename='js/chart.js') }}"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .animate-fade-in-down {
+            animation: fadeInDown 0.5s ease-out forwards;
+        }
+        @keyframes fadeInDown {
+            0% { opacity: 0; transform: translateY(-20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .sidebar-link.active {
+            background-color: #eef2ff;
+            color: #4f46e5;
+            border-right: 3px solid #4f46e5;
+        }
+        .sidebar-link:hover { background-color: #f5f3ff; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-100 leading-normal tracking-normal overflow-hidden flex h-screen">
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="bg-white w-64 h-full shadow-lg flex flex-col justify-between hidden md:flex z-10 transition-all duration-300 flex-shrink-0">
+        <div>
+            <!-- Brand -->
+            <div class="h-16 flex items-center px-6 border-b border-gray-200">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-primary to-indigo-600 flex items-center justify-center mr-3 shadow-md">
+                    <i class="fa-solid fa-camera text-white text-sm"></i>
+                </div>
+                <h1 class="text-xl font-extrabold text-gray-800 tracking-tight">SmartAttend</h1>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="py-4 mt-1">
+                <ul class="space-y-1">
+                    <li class="px-4">
+                        <a href="{{ url_for('dashboard.index') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint == 'dashboard.index' %}active{% endif %}" id="nav-dashboard">
+                            <i class="fa-solid fa-chart-pie w-5 text-center mr-3"></i>
+                            <span class="font-medium text-sm">Dashboard</span>
+                        </a>
+                    </li>
+                    {% if not (current_user.is_authenticated and current_user.is_admin) %}
+                    <li class="px-4">
+                        <a href="{{ url_for('attendance.start') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint and 'attendance' in request.endpoint %}active{% endif %}" id="nav-attendance">
+                            <i class="fa-solid fa-video w-5 text-center mr-3"></i>
+                            <span class="font-medium text-sm">Live Attendance</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li class="px-4">
+                        <a href="{{ url_for('students.list_students') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint and 'students' in request.endpoint %}active{% endif %}" id="nav-students">
+                            <i class="fa-solid fa-users w-5 text-center mr-3"></i>
+                            <span class="font-medium text-sm">Students</span>
+                        </a>
+                    </li>
+                    <li class="px-4">
+                        <a href="{{ url_for('timetable.view') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint and 'timetable' in request.endpoint %}active{% endif %}" id="nav-timetable">
+                            <i class="fa-solid fa-calendar-alt w-5 text-center mr-3"></i>
+                            <span class="font-medium text-sm">Timetable</span>
+                        </a>
+                    </li>
+                    <li class="px-4">
+                        <a href="{{ url_for('reports.view') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint and 'reports' in request.endpoint %}active{% endif %}" id="nav-reports">
+                            <i class="fa-solid fa-file-alt w-5 text-center mr-3"></i>
+                            <span class="font-medium text-sm">Reports</span>
+                        </a>
+                    </li>
+
+                    {% if current_user.is_authenticated and current_user.is_admin %}
+                    <!-- Admin-Only Section -->
+                    <li class="px-4 mt-4">
+                        <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-4 mb-2">Admin Zone</div>
+                    </li>
+                    <li class="px-4">
+                        <a href="{{ url_for('admin.index') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint and 'admin' in request.endpoint %}active{% endif %}" id="nav-admin-manage">
+                            <i class="fa-solid fa-sliders w-5 text-center mr-3"></i>
+                            <span class="font-medium text-sm">Manage Lectures</span>
+                        </a>
+                    </li>
+
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+
+        <!-- User Panel -->
+        <div class="px-4 py-4 border-t border-gray-200">
+            <div class="flex items-center px-3 py-2 mb-2">
+                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-md">
+                    {{ current_user.name[0] if current_user.is_authenticated else 'U' }}
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm font-semibold text-gray-800">{{ current_user.name if current_user.is_authenticated else 'User' }}</p>
+                    <p class="text-[11px] text-gray-500 capitalize">{{ current_user.role if current_user.is_authenticated else 'Guest' }}</p>
+                </div>
+            </div>
+            <a href="{{ url_for('auth.logout') }}" class="w-full flex items-center text-red-500 hover:text-red-700 hover:bg-red-50 px-4 py-2 rounded-lg transition-colors" id="nav-logout">
+                <i class="fa-solid fa-sign-out-alt w-5 text-center mr-2"></i>
+                <span class="font-medium text-sm">Logout</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col h-screen overflow-hidden">
+        <!-- Mobile Top Bar -->
+        <header class="h-14 bg-white shadow-sm flex items-center justify-between px-4 md:hidden border-b border-gray-200">
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-indigo-600 flex items-center justify-center mr-2 shadow">
+                    <i class="fa-solid fa-camera text-white text-xs"></i>
+                </div>
+                <h1 class="text-lg font-bold text-gray-800">SmartAttend</h1>
+            </div>
+            <button onclick="toggleMobileSidebar()" class="text-gray-500 focus:outline-none" aria-label="Toggle Menu" title="Toggle Menu">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-6 custom-scrollbar">
+            <!-- Toast Notifications -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2">
+                        {% for category, message in messages %}
+                            <div class="bg-white border-l-4 {% if category == 'error' %}border-red-500 text-red-700{% else %}border-green-500 text-green-700{% endif %} shadow-lg p-4 rounded-lg flex items-center justify-between animate-fade-in-down max-w-sm" role="alert">
+                                <div class="flex text-sm font-medium">
+                                    <i class="fa-solid {% if category == 'error' %}fa-circle-exclamation text-red-500{% else %}fa-check-circle text-green-500{% endif %} mr-2 mt-0.5 flex-shrink-0"></i>
+                                    {{ message }}
+                                </div>
+                                <button onclick="this.parentElement.style.display='none'" class="text-gray-400 hover:text-gray-600 ml-4 flex-shrink-0" aria-label="Dismiss" title="Dismiss">
+                                    <i class="fa-solid fa-times"></i>
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script>
+        // Auto-hide toasts after 5s
+        setTimeout(() => {
+            const toasts = document.getElementById('toast-container');
+            if (toasts) toasts.style.display = 'none';
+        }, 5000);
+
+        // Mobile sidebar toggle
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('hidden');
+            sidebar.classList.toggle('fixed');
+            sidebar.classList.toggle('inset-0');
+            sidebar.classList.toggle('z-50');
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

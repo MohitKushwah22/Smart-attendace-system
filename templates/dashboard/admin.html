@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Smart Attendance{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h2 class="text-2xl font-bold text-gray-800">Admin Dashboard</h2>
+    <p class="text-sm text-gray-500 mt-1">System-wide overview — Hello, {{ current_user.name }}!</p>
+</div>
+
+<!-- System Stats -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <div class="flex items-center justify-between mb-3">
+            <div class="w-11 h-11 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+                <i class="fa-solid fa-users text-lg"></i>
+            </div>
+            <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-full">Students</span>
+        </div>
+        <p class="text-2xl font-black text-gray-800">{{ total_students }}</p>
+        <p class="text-xs text-gray-500 mt-1">Registered profiles</p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <div class="flex items-center justify-between mb-3">
+            <div class="w-11 h-11 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600">
+                <i class="fa-solid fa-chalkboard-user text-lg"></i>
+            </div>
+            <span class="text-xs font-bold text-purple-600 bg-purple-50 px-2 py-1 rounded-full">Teachers</span>
+        </div>
+        <p class="text-2xl font-black text-gray-800">{{ total_teachers }}</p>
+        <p class="text-xs text-gray-500 mt-1">Active accounts</p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <div class="flex items-center justify-between mb-3">
+            <div class="w-11 h-11 rounded-lg bg-green-50 flex items-center justify-center text-green-600">
+                <i class="fa-solid fa-check-double text-lg"></i>
+            </div>
+            <span class="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full">Today</span>
+        </div>
+        <p class="text-2xl font-black text-gray-800">{{ today_attendance }}</p>
+        <p class="text-xs text-gray-500 mt-1">Attendance records today</p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <div class="flex items-center justify-between mb-3">
+            <div class="w-11 h-11 rounded-lg bg-yellow-50 flex items-center justify-center text-yellow-600">
+                <i class="fa-solid fa-calendar-day text-lg"></i>
+            </div>
+            <span class="text-xs font-bold text-yellow-600 bg-yellow-50 px-2 py-1 rounded-full">Schedule</span>
+        </div>
+        <p class="text-2xl font-black text-gray-800">{{ lecture_stats.total }}</p>
+        <p class="text-xs text-gray-500 mt-1">Your lectures today</p>
+    </div>
+</div>
+
+<!-- Current Lecture + Schedule (same as teacher but with admin context) -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="lg:col-span-2 space-y-6">
+
+        <!-- Admin Info Panel -->
+        <div class="bg-white rounded-xl shadow-md border-l-4 border-l-primary overflow-hidden">
+            <div class="p-6">
+                <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Admin Panel</h3>
+                <h2 class="text-xl font-black text-gray-800 mb-4">System Management</h2>
+                <div class="bg-indigo-50 rounded-lg p-5 border border-indigo-100">
+                    <p class="text-sm text-gray-700"><i class="fa-solid fa-info-circle text-indigo-500 mr-2"></i>Use the sidebar to manage students, timetable, lectures, and view reports. Teachers can take attendance from their own dashboards.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <a href="{{ url_for('students.list_students') }}" class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md hover:border-primary transition-all text-center group">
+                <div class="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600 mx-auto mb-2 group-hover:bg-blue-600 group-hover:text-white transition-colors"><i class="fa-solid fa-users"></i></div>
+                <h4 class="font-bold text-gray-800 text-xs">Students</h4>
+            </a>
+            <a href="{{ url_for('timetable.view') }}" class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md hover:border-primary transition-all text-center group">
+                <div class="w-10 h-10 bg-purple-50 rounded-lg flex items-center justify-center text-purple-600 mx-auto mb-2 group-hover:bg-purple-600 group-hover:text-white transition-colors"><i class="fa-solid fa-calendar-alt"></i></div>
+                <h4 class="font-bold text-gray-800 text-xs">Timetable</h4>
+            </a>
+            <a href="{{ url_for('reports.view') }}" class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md hover:border-primary transition-all text-center group">
+                <div class="w-10 h-10 bg-orange-50 rounded-lg flex items-center justify-center text-orange-600 mx-auto mb-2 group-hover:bg-orange-600 group-hover:text-white transition-colors"><i class="fa-solid fa-file-alt"></i></div>
+                <h4 class="font-bold text-gray-800 text-xs">Reports</h4>
+            </a>
+        </div>
+    </div>
+
+    <!-- Right: Today's Schedule -->
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+        <div class="flex items-center mb-4 pb-3 border-b border-gray-100">
+            <i class="fa-solid fa-list-check text-primary mr-2"></i>
+            <h3 class="font-bold text-gray-800">Your Schedule Today</h3>
+        </div>
+        <div class="space-y-3 max-h-[400px] overflow-y-auto custom-scrollbar">
+            {% if todays_lectures %}
+                {% for lecture in todays_lectures %}
+                <div class="flex border-l-2 border-gray-300 pl-3 py-2 rounded-r-lg hover:bg-gray-50">
+                    <div class="w-14 flex-shrink-0 text-center font-mono text-xs py-1">
+                        <div class="font-bold text-gray-700">{{ lecture.start_time }}</div>
+                        <div class="text-[10px] text-gray-400">{{ lecture.end_time }}</div>
+                    </div>
+                    <div class="ml-2 flex-1">
+                        <p class="text-sm font-bold text-gray-800 truncate">{{ lecture.subject_name }}</p>
+                        <p class="text-[11px] text-gray-500"><i class="fa-solid fa-location-dot mr-1"></i>{{ lecture.room }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-6">
+                    <i class="fa-solid fa-mug-hot text-3xl text-gray-300 mb-2"></i>
+                    <p class="text-sm text-gray-500">No lectures today.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Register Student{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Register New Student</h2>
+        <p class="text-sm text-gray-500 mt-1">Add a new student and trigger the facial capture setup.</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-8">
+        <div class="flex items-start mb-8 pb-6 border-b border-gray-100">
+            <div class="flex-shrink-0 bg-blue-50 text-blue-600 w-12 h-12 rounded-full flex items-center justify-center mr-4 mt-1">
+                <i class="fa-solid fa-camera text-xl"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-gray-800">Automated Facial Capture</h3>
+                <p class="text-sm text-gray-500 mt-1">When you submit, the system will launch the camera to capture face images. Ensure good lighting.</p>
+            </div>
+        </div>
+        <form id="registerForm" action="{{ url_for('students.register_student') }}" method="POST">
+            <div class="space-y-5">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                    <input type="text" id="name" name="name" required class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:border-primary outline-none" placeholder="e.g., Jane Doe">
+                </div>
+                <div>
+                    <label for="roll_number" class="block text-sm font-medium text-gray-700 mb-1">Roll / Identifier Number</label>
+                    <input type="text" id="roll_number" name="roll_number" required class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:border-primary outline-none uppercase font-mono" placeholder="CS-2026-001">
+                </div>
+                <div>
+                    <label for="department" class="block text-sm font-medium text-gray-700 mb-1">Department</label>
+                    <select id="department" name="department" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary outline-none bg-white">
+                        <option value="Computer Science">Computer Science</option>
+                        <option value="Electrical Engineering">Electrical Engineering</option>
+                        <option value="Mechanical Engineering">Mechanical Engineering</option>
+                        <option value="Information Technology">Information Technology</option>
+                        <option value="Data Science">Data Science</option>
+                        <option value="AI & ML">AI & ML</option>
+                    </select>
+                </div>
+                <div class="pt-4 mt-6 border-t border-gray-100 flex justify-end">
+                    <a href="{{ url_for('students.list_students') }}" class="px-6 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg mr-3 hover:bg-gray-50">Cancel</a>
+                    <button type="submit" id="submitBtn" class="bg-primary hover:bg-indigo-700 text-white font-medium py-2 px-8 rounded-lg shadow-sm flex items-center">
+                        <span id="btnText">Execute Capture</span> <i id="btnIcon" class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+        var btn = document.getElementById('submitBtn');
+        var btnText = document.getElementById('btnText');
+        var btnIcon = document.getElementById('btnIcon');
+        
+        // Change button state
+        btn.disabled = true;
+        btn.classList.add('opacity-75', 'cursor-not-allowed');
+        btnText.innerText = 'Processing... Please wait';
+        
+        // Change icon to a spinner
+        btnIcon.className = 'fa-solid fa-spinner fa-spin ml-2';
+        
+        // Let the form submit normally
+    });
+</script>
+{% endblock %}

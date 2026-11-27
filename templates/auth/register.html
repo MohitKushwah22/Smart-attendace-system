@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Smart Attendance</title>
+    <script src="{{ url_for('static', filename='js/tailwindcss.js') }}"></script>
+    <link href="{{ url_for('static', filename='css/inter.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/all.min.css') }}">
+    <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="min-h-screen flex">
+
+    <!-- Left: Gradient Panel -->
+    <div class="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 items-center justify-center p-12 relative overflow-hidden">
+        <div class="absolute top-10 left-10 w-64 h-64 bg-white/5 rounded-full"></div>
+        <div class="absolute bottom-20 right-10 w-96 h-96 bg-white/5 rounded-full"></div>
+
+        <div class="relative z-10 text-center text-white max-w-md">
+            <div class="w-20 h-20 bg-white/15 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-8 shadow-2xl border border-white/20">
+                <i class="fa-solid fa-user-plus text-3xl"></i>
+            </div>
+            <h1 class="text-4xl font-extrabold mb-4 tracking-tight">Join SmartAttend</h1>
+            <p class="text-lg text-emerald-100 leading-relaxed">Register as a teacher to start managing AI-powered attendance for your classes</p>
+        </div>
+    </div>
+
+    <!-- Right: Registration Form -->
+    <div class="flex-1 flex items-center justify-center p-8 bg-gray-50">
+        <div class="w-full max-w-md">
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                <h2 class="text-2xl font-bold text-gray-800 mb-1">Create Account</h2>
+                <p class="text-sm text-gray-500 mb-6">Register for a teacher portal account</p>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="mb-4 {% if category == 'error' %}bg-red-50 border-red-200 text-red-700{% else %}bg-green-50 border-green-200 text-green-700{% endif %} border px-4 py-3 rounded-lg text-sm flex items-center" role="alert">
+                                <i class="fa-solid {% if category == 'error' %}fa-circle-exclamation{% else %}fa-check-circle{% endif %} mr-2"></i>
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form action="{{ url_for('auth.register') }}" method="POST">
+                    <div class="mb-4">
+                        <label for="name" class="block text-sm font-semibold text-gray-700 mb-1.5">Full Name</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400"><i class="fa-solid fa-user text-sm"></i></span>
+                            <input type="text" id="name" name="name" required class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm" placeholder="Prof. John Doe">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="email" class="block text-sm font-semibold text-gray-700 mb-1.5">Email Address</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400"><i class="fa-solid fa-envelope text-sm"></i></span>
+                            <input type="email" id="email" name="email" required autocomplete="email" class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm" placeholder="teacher@university.edu">
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label for="password" class="block text-sm font-semibold text-gray-700 mb-1.5">Password</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400"><i class="fa-solid fa-lock text-sm"></i></span>
+                            <input type="password" id="password" name="password" required minlength="6" class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm" placeholder="Min 6 characters">
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1.5"><i class="fa-solid fa-info-circle mr-1"></i>The first registered account automatically becomes Admin.</p>
+                    </div>
+
+                    <button type="submit" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 text-sm">
+                        <i class="fa-solid fa-user-plus mr-2"></i>Create Account
+                    </button>
+                </form>
+
+                <p class="text-sm text-center text-gray-500 mt-6">Already have an account? <a href="{{ url_for('auth.login') }}" class="text-emerald-600 font-medium hover:underline">Sign in</a></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

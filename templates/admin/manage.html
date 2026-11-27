@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — Manage Lectures{% endblock %}
+{% block content %}
+<div class="mb-8">
+    <h2 class="text-2xl font-bold text-gray-800">Lecture & Teacher Management</h2>
+    <p class="text-sm text-gray-500 mt-1">Create subjects, assign teachers, and build the weekly timetable.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+    <!-- ============ LEFT: SUBJECTS ============ -->
+    <div class="space-y-6">
+
+        <!-- Create Subject Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="bg-gradient-to-r from-primary to-indigo-600 px-6 py-4">
+                <h3 class="font-bold text-white text-lg flex items-center"><i class="fa-solid fa-book mr-2"></i>Create Subject</h3>
+                <p class="text-indigo-200 text-xs mt-1">Add a new course and assign it to a registered teacher.</p>
+            </div>
+            <form action="{{ url_for('admin.create_subject_route') }}" method="POST" class="p-6 space-y-4">
+                <div>
+                    <label for="subject_name" class="block text-sm font-semibold text-gray-700 mb-1">Subject Name</label>
+                    <input type="text" id="subject_name" name="subject_name" required
+                           class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary focus:border-primary outline-none text-sm"
+                           placeholder="e.g. CS 601: Machine Learning">
+                </div>
+                <div>
+                    <label for="teacher_id" class="block text-sm font-semibold text-gray-700 mb-1">Assign to Teacher</label>
+                    <select id="teacher_id" name="teacher_id" required
+                            class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary outline-none bg-white text-sm">
+                        <option value="">— Select Teacher —</option>
+                        {% for t in teachers %}
+                        <option value="{{ t.id }}">{{ t.name }} ({{ t.email }})</option>
+                        {% endfor %}
+                    </select>
+                    {% if teachers|length == 0 %}
+                    <p class="text-xs text-red-500 mt-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>No teachers registered yet. Ask teachers to register first.</p>
+                    {% endif %}
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-primary to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white font-semibold py-2.5 rounded-lg shadow-md transition-all text-sm">
+                    <i class="fa-solid fa-plus mr-2"></i>Create Subject
+                </button>
+            </form>
+        </div>
+
+        <!-- Existing Subjects Table -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                <h3 class="font-bold text-gray-800 flex items-center"><i class="fa-solid fa-list mr-2 text-primary"></i>All Subjects <span class="text-xs bg-primary text-white px-2 py-0.5 rounded-full ml-2">{{ subjects|length }}</span></h3>
+            </div>
+            <div class="overflow-x-auto max-h-[350px] overflow-y-auto custom-scrollbar">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50 sticky top-0">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Subject</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Teacher</th>
+                            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase w-16">Del</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for s in subjects %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 text-sm font-medium text-gray-800">{{ s.subject_name }}</td>
+                            <td class="px-4 py-3 text-sm text-gray-600">
+                                {% if s.teacher_name %}
+                                <span class="inline-flex items-center text-primary font-medium"><i class="fa-solid fa-chalkboard-user mr-1.5 text-xs"></i>{{ s.teacher_name }}</span>
+                                {% else %}<span class="text-gray-400 italic">Unassigned</span>{% endif %}
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                <form action="{{ url_for('admin.delete_subject_route', subject_id=s.id) }}" method="POST" class="inline" onsubmit="return confirm('Delete this subject and all its timetable slots?');">
+                                    <button type="submit" class="text-gray-400 hover:text-red-500 transition-colors" title="Delete subject"><i class="fa-solid fa-trash-can"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="px-4 py-8 text-center text-gray-400 text-sm"><i class="fa-solid fa-folder-open text-2xl mb-2 block"></i>No subjects created yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ RIGHT: TIMETABLE SLOTS ============ -->
+    <div class="space-y-6">
+
+        <!-- Create Timetable Slot Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-4">
+                <h3 class="font-bold text-white text-lg flex items-center"><i class="fa-solid fa-calendar-plus mr-2"></i>Add Lecture Slot</h3>
+                <p class="text-emerald-100 text-xs mt-1">Assign a subject to a day/time to build the weekly schedule.</p>
+            </div>
+            <form action="{{ url_for('admin.create_slot_route') }}" method="POST" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="slot_subject" class="block text-sm font-semibold text-gray-700 mb-1">Subject</label>
+                        <select id="slot_subject" name="subject_id" required onchange="autoFillTeacher(this)"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="">— Select —</option>
+                            {% for s in subjects %}
+                            <option value="{{ s.id }}" data-teacher="{{ s.teacher_id }}">{{ s.subject_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="slot_teacher" class="block text-sm font-semibold text-gray-700 mb-1">Teacher</label>
+                        <select id="slot_teacher" name="teacher_id"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2.5 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="">— Auto from subject —</option>
+                            {% for t in teachers %}
+                            <option value="{{ t.id }}">{{ t.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="slot_day" class="block text-sm font-semibold text-gray-700 mb-1">Day of Week</label>
+                    <select id="slot_day" name="day" required
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="Monday">Monday</option><option value="Tuesday">Tuesday</option>
+                        <option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option>
+                        <option value="Friday">Friday</option><option value="Saturday">Saturday</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="slot_start" class="block text-sm font-semibold text-gray-700 mb-1">Start Time</label>
+                        <input type="time" id="slot_start" name="start_time" required
+                               class="w-full border border-gray-300 rounded-lg px-3 py-2.5 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label for="slot_end" class="block text-sm font-semibold text-gray-700 mb-1">End Time</label>
+                        <input type="time" id="slot_end" name="end_time" required
+                               class="w-full border border-gray-300 rounded-lg px-3 py-2.5 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="slot_room" class="block text-sm font-semibold text-gray-700 mb-1">Room / Lab</label>
+                    <input type="text" id="slot_room" name="room"
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+                           placeholder="e.g. Room 119 or Lab 17">
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold py-2.5 rounded-lg shadow-md transition-all text-sm">
+                    <i class="fa-solid fa-plus mr-2"></i>Add to Timetable
+                </button>
+            </form>
+        </div>
+
+        <!-- Existing Timetable Slots -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                <h3 class="font-bold text-gray-800 flex items-center"><i class="fa-solid fa-calendar-alt mr-2 text-emerald-600"></i>Weekly Schedule <span class="text-xs bg-emerald-500 text-white px-2 py-0.5 rounded-full ml-2">{{ timetable|length }}</span></h3>
+            </div>
+            <div class="overflow-x-auto max-h-[350px] overflow-y-auto custom-scrollbar">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50 sticky top-0">
+                        <tr>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Day</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Time</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Subject</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Teacher</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Room</th>
+                            <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase w-12">Del</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for s in timetable %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-3 py-2.5 text-sm font-bold text-gray-800">{{ s.day[:3] }}</td>
+                            <td class="px-3 py-2.5 text-xs font-mono text-gray-600">{{ s.start_time }}-{{ s.end_time }}</td>
+                            <td class="px-3 py-2.5 text-sm text-primary font-medium truncate max-w-[150px]">{{ s.subject_name or '—' }}</td>
+                            <td class="px-3 py-2.5 text-sm text-gray-600 truncate max-w-[120px]">{{ s.teacher_name or '—' }}</td>
+                            <td class="px-3 py-2.5 text-xs text-gray-500">{{ s.room or '—' }}</td>
+                            <td class="px-3 py-2.5 text-center">
+                                <form action="{{ url_for('admin.delete_slot_route', slot_id=s.id) }}" method="POST" class="inline" onsubmit="return confirm('Remove this lecture slot?');">
+                                    <button type="submit" class="text-gray-400 hover:text-red-500 transition-colors" title="Delete slot"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-gray-400 text-sm"><i class="fa-solid fa-calendar-xmark text-2xl mb-2 block"></i>No lecture slots yet. Add some above!</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ BOTTOM: MANAGE TEACHERS ============ -->
+<div class="mt-8">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+            <h3 class="font-bold text-gray-800 flex items-center"><i class="fa-solid fa-chalkboard-user mr-2 text-purple-600"></i>Manage Teachers <span class="text-xs bg-purple-500 text-white px-2 py-0.5 rounded-full ml-2">{{ teachers | selectattr('role', 'equalto', 'teacher') | list | length }}</span></h3>
+        </div>
+        <div class="overflow-x-auto max-h-[350px] overflow-y-auto custom-scrollbar">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50 sticky top-0">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase w-16">Del</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% set ns = namespace(found=false) %}
+                    {% for t in teachers %}
+                        {% if t.role == 'teacher' %}
+                            {% set ns.found = true %}
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3 text-sm font-medium text-gray-800">{{ t.name }}</td>
+                                <td class="px-4 py-3 text-sm text-gray-600">{{ t.email }}</td>
+                                <td class="px-4 py-3 text-center">
+                                    <form action="{{ url_for('admin.delete_teacher_route', teacher_id=t.id) }}" method="POST" class="inline" onsubmit="return confirm('Permanently delete this teacher account? They will lose access to the system.');">
+                                        <button type="submit" class="text-gray-400 hover:text-red-500 transition-colors" title="Delete teacher"><i class="fa-solid fa-trash-can"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endfor %}
+                    {% if not ns.found %}
+                        <tr><td colspan="3" class="px-4 py-8 text-center text-gray-400 text-sm"><i class="fa-solid fa-users-slash text-2xl mb-2 block"></i>No teachers registered.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Quick-Seed Info -->
+<div class="mt-8 bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start">
+    <i class="fa-solid fa-lightbulb text-amber-500 mt-0.5 mr-3 flex-shrink-0"></i>
+    <div>
+        <p class="text-sm text-amber-800 font-medium">Bulk Import Available</p>
+        <p class="text-xs text-amber-700 mt-1">You can also seed the entire Acropolis CSE timetable by running <code class="bg-amber-100 px-1.5 py-0.5 rounded text-[11px]">python seed_timetable.py</code> from the terminal.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Auto-fill teacher when a subject is selected
+    function autoFillTeacher(selectEl) {
+        const selected = selectEl.options[selectEl.selectedIndex];
+        const teacherId = selected.getAttribute('data-teacher');
+        if (teacherId) {
+            document.getElementById('slot_teacher').value = teacherId;
+        }
+    }
+</script>
+{% endblock %}

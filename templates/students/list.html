@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Manage Students{% endblock %}
+{% block content %}
+<div class="flex flex-col md:flex-row justify-between md:items-center mb-6 gap-4">
+    <div>
+        <h2 class="text-2xl font-bold text-gray-800">Student Directory</h2>
+        <p class="text-sm text-gray-500 mt-1">Manage AI facial profiles and student records.</p>
+    </div>
+    <div class="flex items-center gap-3">
+        <div class="flex bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+            <span class="pl-4 pr-2 py-2 flex items-center text-gray-400"><i class="fa-solid fa-search"></i></span>
+            <input type="text" id="studentSearch" placeholder="Search by name or roll..." class="px-2 py-2 focus:outline-none text-sm w-48" onkeyup="filterStudents()">
+        </div>
+        <a href="{{ url_for('students.register_student') }}" class="bg-primary hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-lg shadow-sm transition flex items-center text-sm">
+            <i class="fa-solid fa-plus mr-2"></i>Register New
+        </a>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="studentGrid">
+    {% for student in students %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow student-card" data-name="{{ student.name|lower }}" data-roll="{{ student.roll_number|lower }}">
+        <div class="h-16 w-full {% if student.department == 'Computer Science' %}bg-blue-600{% elif student.department == 'Electrical Engineering' %}bg-yellow-500{% elif student.department == 'Data Science' %}bg-emerald-500{% else %}bg-indigo-500{% endif %}"></div>
+        <div class="flex justify-center -mt-10 mb-2">
+            <div class="w-20 h-20 bg-white rounded-full p-1 shadow-md flex items-center justify-center border border-gray-50">
+                <i class="fa-solid fa-user-circle text-4xl text-gray-300"></i>
+            </div>
+        </div>
+        <div class="text-center px-4 mb-4">
+            <h3 class="font-bold text-lg text-gray-800">{{ student.name }}</h3>
+            <p class="text-sm font-medium text-gray-500 mb-1">{{ student.roll_number }}</p>
+            <span class="inline-block bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded">{{ student.department }}</span>
+        </div>
+        <div class="px-4 py-3 border-t border-gray-100 bg-gray-50 flex justify-between items-center">
+            <span class="text-xs text-green-600 font-semibold flex items-center"><i class="fa-solid fa-check-circle mr-1"></i>Faces Synced</span>
+            <div class="flex gap-2">
+                <button onclick="openEditStudentModal('{{ student.name }}', '{{ student.roll_number }}', '{{ student.department }}')" class="text-gray-400 hover:text-blue-500 transition-colors" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                <form action="{{ url_for('students.delete_student_route', roll_number=student.roll_number) }}" method="POST" class="inline" onsubmit="return confirm('Delete {{ student.name }}? This removes their facial dataset permanently.');">
+                    <button type="submit" class="text-gray-400 hover:text-red-500 transition-colors" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-span-full bg-white p-12 rounded-xl text-center border border-dashed border-gray-300">
+        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-address-card text-2xl text-gray-400"></i></div>
+        <h3 class="text-lg font-bold text-gray-700 mb-2">No Students Found</h3>
+        <p class="text-gray-500 mb-4">You haven't registered any student facial profiles yet.</p>
+        <a href="{{ url_for('students.register_student') }}" class="text-primary font-medium hover:underline">Register your first student</a>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Edit Modal -->
+<div id="editStudentModal" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden flex items-center justify-center z-50 backdrop-blur-sm">
+    <div class="bg-white rounded-xl p-6 max-w-md w-full shadow-2xl">
+        <div class="flex justify-between items-center mb-5 border-b border-gray-100 pb-3">
+            <h3 class="text-lg font-bold text-gray-900"><i class="fa-solid fa-user-edit mr-2 text-primary"></i>Update Student</h3>
+            <button onclick="closeEditStudentModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form action="{{ url_for('students.update_student_route') }}" method="POST">
+            <input type="hidden" id="edit_roll_hidden" name="roll_number">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Roll Number</label>
+                    <input type="text" id="edit_roll_display" disabled class="w-full border border-gray-200 rounded-lg p-2.5 bg-gray-100 text-gray-500 font-mono cursor-not-allowed">
+                </div>
+                <div>
+                    <label for="edit_name" class="block text-sm font-semibold text-gray-700 mb-1">Full Name</label>
+                    <input type="text" id="edit_name" name="name" required class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-primary outline-none">
+                </div>
+                <div>
+                    <label for="edit_dept" class="block text-sm font-semibold text-gray-700 mb-1">Department</label>
+                    <select id="edit_dept" name="department" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-primary outline-none bg-white">
+                        <option value="Computer Science">Computer Science</option>
+                        <option value="Electrical Engineering">Electrical Engineering</option>
+                        <option value="Mechanical Engineering">Mechanical Engineering</option>
+                        <option value="Information Technology">Information Technology</option>
+                        <option value="Data Science">Data Science</option>
+                        <option value="AI & ML">AI & ML</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mt-6 pt-4 border-t border-gray-100 flex justify-end gap-3">
+                <button type="button" onclick="closeEditStudentModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-medium">Cancel</button>
+                <button type="submit" class="px-5 py-2 bg-primary text-white rounded-lg hover:bg-indigo-700 font-medium shadow-md">Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="mt-8 flex justify-center pb-8">
+    <button id="trainBtn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-all flex items-center">
+        <i class="fa-solid fa-brain mr-2"></i>Retrain AI Face Models
+    </button>
+</div>
+
+<div id="loadingOverlay" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 hidden flex-col items-center justify-center">
+    <div class="w-16 h-16 border-4 border-white border-t-primary rounded-full animate-spin mb-4"></div>
+    <h2 class="text-xl font-bold text-white mb-2">Training Neural Network...</h2>
+    <p class="text-gray-300">Encoding facial landmarks. Please wait.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function filterStudents() {
+        const input = document.getElementById('studentSearch').value.toLowerCase();
+        document.querySelectorAll('.student-card').forEach(card => {
+            const name = card.getAttribute('data-name');
+            const roll = card.getAttribute('data-roll');
+            card.style.display = (name.includes(input) || roll.includes(input)) ? 'block' : 'none';
+        });
+    }
+    function openEditStudentModal(name, roll, dept) {
+        document.getElementById('edit_name').value = name;
+        document.getElementById('edit_roll_display').value = roll;
+        document.getElementById('edit_roll_hidden').value = roll;
+        document.getElementById('edit_dept').value = dept;
+        document.getElementById('editStudentModal').classList.remove('hidden');
+    }
+    function closeEditStudentModal() { document.getElementById('editStudentModal').classList.add('hidden'); }
+
+    document.getElementById('trainBtn').addEventListener('click', function() {
+        const overlay = document.getElementById('loadingOverlay');
+        overlay.classList.remove('hidden'); overlay.classList.add('flex');
+        fetch('{{ url_for("students.train") }}')
+            .then(r => r.json())
+            .then(data => { overlay.classList.add('hidden'); overlay.classList.remove('flex'); alert(data.message || 'Training Complete!'); })
+            .catch(e => { overlay.classList.add('hidden'); overlay.classList.remove('flex'); alert('Training failed.'); });
+    });
+</script>
+{% endblock %}

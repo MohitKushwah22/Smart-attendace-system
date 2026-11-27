@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=${SECRET_KEY:-production-secret-key-change-me}
+      - DATABASE_URL=postgresql://smartattend:smartattend@db:5432/attendance_db
+    depends_on:
+      - db
+    volumes:
+      - ./dataset:/app/dataset
+      - ./encodings:/app/encodings
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=smartattend
+      - POSTGRES_PASSWORD=smartattend
+      - POSTGRES_DB=attendance_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  pgdata:
