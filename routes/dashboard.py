@@ -1,7 +1,7 @@
 """
 Dashboard routes — main landing page after login.
 """
-from flask import Blueprint, render_template
+from flask import Blueprint, render_template, redirect, url_for
 from flask_login import login_required, current_user
 from services.timetable_service import (
     get_current_lecture, get_todays_lectures, get_lecture_stats, get_teacher_subjects
@@ -17,6 +17,9 @@ dashboard_bp = Blueprint('dashboard', __name__)
 @login_required
 def index():
     """Main dashboard view — shows teacher or admin dashboard based on role."""
+    if getattr(current_user, 'is_student', False):
+        return redirect(url_for('students.student_dashboard'))
+
     current_lecture = get_current_lecture(current_user.id)
     todays_lectures = get_todays_lectures(current_user.id)
     lecture_stats = get_lecture_stats(current_user.id)

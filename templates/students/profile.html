@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Student Profile - Smart Attendance{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl">
+    <div class="mb-8">
+        <h2 class="text-2xl font-bold text-gray-800">Student Profile</h2>
+        <p class="text-sm text-gray-500 mt-1">
+            {% if must_change_password %}
+            Change the initial password before opening your dashboard.
+            {% else %}
+            Update your account password.
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <p class="text-sm text-gray-600 mb-5">Roll number: <strong>{{ current_user.email }}</strong></p>
+        <form method="POST" action="{{ url_for('students.student_profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="mb-5">
+                <label for="current_password" class="block text-sm font-semibold text-gray-700 mb-1.5">Current Password</label>
+                <input type="password" id="current_password" name="current_password" required autocomplete="current-password"
+                       class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm">
+            </div>
+            <div class="mb-5">
+                <label for="password" class="block text-sm font-semibold text-gray-700 mb-1.5">New Password</label>
+                <input type="password" id="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password"
+                       class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm">
+            </div>
+            <div class="mb-6">
+                <label for="confirm_password" class="block text-sm font-semibold text-gray-700 mb-1.5">Confirm New Password</label>
+                <input type="password" id="confirm_password" name="confirm_password" required minlength="8" maxlength="72" autocomplete="new-password"
+                       class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm">
+            </div>
+            <button type="submit" class="bg-primary hover:bg-secondary text-white font-semibold py-2.5 px-5 rounded-lg shadow-sm transition-colors text-sm">Update Password</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

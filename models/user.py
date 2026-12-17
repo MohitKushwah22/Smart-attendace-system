@@ -1,8 +1,12 @@
 """
 User model — represents Teacher and Admin accounts.
 """
+import logging
+
 from extensions import db, bcrypt
 from flask_login import UserMixin
+
+logger = logging.getLogger(__name__)
 
 
 class User(UserMixin, db.Model):
@@ -26,12 +30,23 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password):
         """Verify password against stored hash."""
-        return bcrypt.check_password_hash(self.password_hash, password)
+        if len(password.encode('utf-8')) > 72:
+            return False
+        try:
+            return bcrypt.check_password_hash(self.password_hash, password)
+        except ValueError:
+            logger.warning('Invalid password hash stored for user id=%s.', self.id)
+            return False
 
     @property
     def is_admin(self):
         """Check if user has admin role."""
         return self.role == 'admin'
+
+    @property
+    def is_student(self):
+        """Check whether this account represents a student."""
+        return False
 
     def __repr__(self):
         return f'<User {self.email} ({self.role})>'

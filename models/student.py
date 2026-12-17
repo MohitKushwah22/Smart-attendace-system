@@ -2,6 +2,7 @@
 Student model — represents registered students in the system.
 """
 from extensions import db
+from models.enrollment import student_subjects
 
 
 class Student(db.Model):
@@ -17,6 +18,18 @@ class Student(db.Model):
     # Relationships
     attendance_records = db.relationship('Attendance', backref='student', lazy='dynamic',
                                          cascade='all, delete-orphan')
+    subjects = db.relationship(
+        'Subject',
+        secondary=student_subjects,
+        back_populates='students',
+        lazy='select',
+    )
+    account = db.relationship(
+        'StudentAccount',
+        back_populates='student',
+        uselist=False,
+        cascade='all, delete-orphan',
+    )
 
     def __repr__(self):
         return f'<Student {self.roll_number}: {self.name}>'

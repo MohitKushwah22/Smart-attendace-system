@@ -64,12 +64,12 @@
             <nav class="py-4 mt-1">
                 <ul class="space-y-1">
                     <li class="px-4">
-                        <a href="{{ url_for('dashboard.index') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint == 'dashboard.index' %}active{% endif %}" id="nav-dashboard">
+                        <a href="{{ url_for('students.student_dashboard') if current_user.is_authenticated and current_user.is_student else url_for('dashboard.index') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint in ('dashboard.index', 'students.student_dashboard') %}active{% endif %}" id="nav-dashboard">
                             <i class="fa-solid fa-chart-pie w-5 text-center mr-3"></i>
                             <span class="font-medium text-sm">Dashboard</span>
                         </a>
                     </li>
-                    {% if not (current_user.is_authenticated and current_user.is_admin) %}
+                    {% if current_user.is_authenticated and current_user.role == 'teacher' %}
                     <li class="px-4">
                         <a href="{{ url_for('attendance.start') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint and 'attendance' in request.endpoint %}active{% endif %}" id="nav-attendance">
                             <i class="fa-solid fa-video w-5 text-center mr-3"></i>
@@ -77,6 +77,7 @@
                         </a>
                     </li>
                     {% endif %}
+                    {% if not (current_user.is_authenticated and current_user.is_student) %}
                     <li class="px-4">
                         <a href="{{ url_for('students.list_students') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint and 'students' in request.endpoint %}active{% endif %}" id="nav-students">
                             <i class="fa-solid fa-users w-5 text-center mr-3"></i>
@@ -95,6 +96,7 @@
                             <span class="font-medium text-sm">Reports</span>
                         </a>
                     </li>
+                    {% endif %}
 
                     {% if current_user.is_authenticated and current_user.is_admin %}
                     <!-- Admin-Only Section -->
@@ -102,12 +104,34 @@
                         <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-4 mb-2">Admin Zone</div>
                     </li>
                     <li class="px-4">
-                        <a href="{{ url_for('admin.index') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint and 'admin' in request.endpoint %}active{% endif %}" id="nav-admin-manage">
+                        <a href="{{ url_for('admin.index') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint == 'admin.index' %}active{% endif %}" id="nav-admin-manage">
                             <i class="fa-solid fa-sliders w-5 text-center mr-3"></i>
                             <span class="font-medium text-sm">Manage Lectures</span>
                         </a>
                     </li>
+                    <li class="px-4">
+                        <a href="{{ url_for('admin.profile') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint == 'admin.profile' %}active{% endif %}" id="nav-admin-profile">
+                            <i class="fa-solid fa-user w-5 text-center mr-3"></i>
+                            <span class="font-medium text-sm">Admin Profile</span>
+                        </a>
+                    </li>
 
+                    {% endif %}
+                    {% if current_user.is_authenticated and current_user.role == 'teacher' %}
+                    <li class="px-4">
+                        <a href="{{ url_for('teacher.profile') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint == 'teacher.profile' %}active{% endif %}" id="nav-teacher-profile">
+                            <i class="fa-solid fa-user w-5 text-center mr-3"></i>
+                            <span class="font-medium text-sm">Teacher Profile</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% if current_user.is_authenticated and current_user.is_student %}
+                    <li class="px-4">
+                        <a href="{{ url_for('students.student_profile') }}" class="sidebar-link flex items-center text-gray-700 px-4 py-2.5 rounded-lg transition-colors {% if request.endpoint == 'students.student_profile' %}active{% endif %}" id="nav-student-profile">
+                            <i class="fa-solid fa-user w-5 text-center mr-3"></i>
+                            <span class="font-medium text-sm">Student Profile</span>
+                        </a>
+                    </li>
                     {% endif %}
                 </ul>
             </nav>

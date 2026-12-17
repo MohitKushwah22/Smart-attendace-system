@@ -20,6 +20,21 @@ def validate_password(password):
         return False, 'Password is required.'
     if len(password) < 6:
         return False, 'Password must be at least 6 characters long.'
+    if len(password.encode('utf-8')) > 72:
+        return False, 'Password must be 72 bytes or fewer.'
+    return True, None
+
+
+def validate_reset_password(password):
+    """Validate a reset password against the length limits of bcrypt."""
+    if not password:
+        return False, 'Password is required.'
+    if len(password) < 8:
+        return False, 'Password must be at least 8 characters long.'
+    if len(password.encode('utf-8')) > 72:
+        return False, 'Password must be 72 bytes or fewer.'
+    if password.isspace():
+        return False, 'Password cannot contain only whitespace.'
     return True, None
 
 

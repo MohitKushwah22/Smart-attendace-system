@@ -30,10 +30,14 @@
             <h3 class="font-bold text-lg text-gray-800">{{ student.name }}</h3>
             <p class="text-sm font-medium text-gray-500 mb-1">{{ student.roll_number }}</p>
             <span class="inline-block bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded">{{ student.department }}</span>
+            <p class="text-xs mt-2 {% if student.account %}text-green-600{% else %}text-amber-600{% endif %}">
+                {% if student.account %}Student login provisioned{% else %}Student login not set up{% endif %}
+            </p>
         </div>
         <div class="px-4 py-3 border-t border-gray-100 bg-gray-50 flex justify-between items-center">
             <span class="text-xs text-green-600 font-semibold flex items-center"><i class="fa-solid fa-check-circle mr-1"></i>Faces Synced</span>
             <div class="flex gap-2">
+                <a href="{{ url_for('students.manage_student_access', student_id=student.id) }}" class="text-gray-400 hover:text-indigo-500 transition-colors" title="Manage account and subjects"><i class="fa-solid fa-key"></i></a>
                 <button onclick="openEditStudentModal('{{ student.name }}', '{{ student.roll_number }}', '{{ student.department }}')" class="text-gray-400 hover:text-blue-500 transition-colors" title="Edit"><i class="fa-solid fa-pen"></i></button>
                 <form action="{{ url_for('students.delete_student_route', roll_number=student.roll_number) }}" method="POST" class="inline" onsubmit="return confirm('Delete {{ student.name }}? This removes their facial dataset permanently.');">
                     <button type="submit" class="text-gray-400 hover:text-red-500 transition-colors" title="Delete"><i class="fa-solid fa-trash"></i></button>

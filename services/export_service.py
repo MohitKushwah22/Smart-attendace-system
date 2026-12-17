@@ -11,33 +11,37 @@ from services.attendance_service import get_attendance_records
 logger = logging.getLogger(__name__)
 
 
-def _get_dataframe(lecture_id=None, date_filter=None):
+def _get_dataframe(lecture_id=None, date_filter=None, teacher_id=None):
     """Get attendance records as a pandas DataFrame."""
-    records = get_attendance_records(date_filter=date_filter, lecture_id=lecture_id)
+    records = get_attendance_records(
+        date_filter=date_filter,
+        lecture_id=lecture_id,
+        teacher_id=teacher_id,
+    )
     return pd.DataFrame(records)
 
 
-def export_csv(lecture_id=None, date_filter=None):
+def export_csv(lecture_id=None, date_filter=None, teacher_id=None):
     """Export attendance as CSV. Returns file path."""
-    df = _get_dataframe(lecture_id, date_filter)
+    df = _get_dataframe(lecture_id, date_filter, teacher_id)
     path = "attendance_export.csv"
     df.to_csv(path, index=False)
     logger.info(f'CSV exported: {path}')
     return path
 
 
-def export_excel(lecture_id=None, date_filter=None):
+def export_excel(lecture_id=None, date_filter=None, teacher_id=None):
     """Export attendance as Excel. Returns file path."""
-    df = _get_dataframe(lecture_id, date_filter)
+    df = _get_dataframe(lecture_id, date_filter, teacher_id)
     path = "attendance_export.xlsx"
     df.to_excel(path, index=False, engine='openpyxl')
     logger.info(f'Excel exported: {path}')
     return path
 
 
-def export_pdf(lecture_id=None, date_filter=None):
+def export_pdf(lecture_id=None, date_filter=None, teacher_id=None):
     """Export attendance as branded PDF. Returns file path."""
-    df = _get_dataframe(lecture_id, date_filter)
+    df = _get_dataframe(lecture_id, date_filter, teacher_id)
     path = "attendance_export.pdf"
 
     pdf = FPDF()

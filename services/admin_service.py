@@ -2,17 +2,82 @@
 Admin service — manage subjects, teachers, and timetable assignments.
 """
 import logging
+from datetime import datetime
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+from models.lecture import Lecture
 from models.user import User
 from models.subject import Subject
 from models.timetable import TimetableSlot
 from extensions import db
+from utils.validators import validate_email, validate_name, validate_password
 
 logger = logging.getLogger(__name__)
 
 
 def get_all_teachers():
-    """Return all teacher and admin users."""
-    return User.query.order_by(User.name).all()
+    """Return teacher accounts only."""
+    return User.query.filter_by(role='teacher').order_by(User.name).all()
+
+
+def create_teacher(name, email, password):
+    """Create a teacher account without changing the existing admin account."""
+    name = (name or '').strip()
+    email = (email or '').strip()
+    for validator, value in (
+        (validate_name, name),
+        (validate_email, email),
+        (validate_password, password),
+    ):
+        valid, error = validator(value)
+        if not valid:
+            return None, error
+
+    existing = User.query.filter(func.lower(User.email) == email.casefold()).first()
+    if existing:
+        return None, 'Email already registered.'
+
+    teacher = User(name=name, email=email, role='teacher')
+    teacher.set_password(password)
+    db.session.add(teacher)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return None, 'Email already registered.'
+    logger.info('Teacher created: id=%s', teacher.id)
+    return teacher, None
+
+
+def update_teacher(teacher_id, name, email):
+    """Update a teacher's profile while preserving the account password."""
+    name = (name or '').strip()
+    email = (email or '').strip()
+    valid, error = validate_name(name)
+    if not valid:
+        return False, error
+    valid, error = validate_email(email)
+    if not valid:
+        return False, error
+
+    teacher = db.session.get(User, teacher_id)
+    if not teacher or teacher.role != 'teacher':
+        return False, 'Teacher account not found.'
+    duplicate = User.query.filter(
+        func.lower(User.email) == email.casefold(),
+        User.id != teacher.id,
+    ).first()
+    if duplicate:
+        return False, 'Email already registered.'
+
+    teacher.name = name
+    teacher.email = email
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return False, 'Email already registered.'
+    return True, None
 
 
 def create_subject(subject_name, teacher_id):
@@ -23,9 +88,21 @@ def create_subject(subject_name, teacher_id):
     if not subject_name or not subject_name.strip():
         return None, 'Subject name is required.'
 
+    try:
+        teacher_id = int(teacher_id)
+    except (TypeError, ValueError):
+        return None, 'Select a valid teacher.'
+    teacher = db.session.get(User, teacher_id)
+    if not teacher or teacher.role != 'teacher':
+        return None, 'Select a valid teacher.'
+
     subject = Subject(subject_name=subject_name.strip(), teacher_id=teacher_id)
     db.session.add(subject)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return None, 'Could not save the subject.'
     logger.info(f'Subject created: {subject_name} → teacher_id={teacher_id}')
     return subject, None
 
@@ -50,6 +127,7 @@ def delete_teacher(teacher_id):
     # Nullify references to avoid constraint errors and preserve data
     Subject.query.filter_by(teacher_id=teacher_id).update({'teacher_id': None})
     TimetableSlot.query.filter_by(teacher_id=teacher_id).update({'teacher_id': None})
+    Lecture.query.filter_by(teacher_id=teacher_id).update({'teacher_id': None})
     
     db.session.delete(user)
     db.session.commit()
@@ -64,6 +142,7 @@ def delete_subject(subject_id):
         return False
     # Delete associated timetable slots first
     TimetableSlot.query.filter_by(subject_id=subject_id).delete()
+    Lecture.query.filter_by(subject_id=subject_id).update({'subject_id': None})
     db.session.delete(subject)
     db.session.commit()
     logger.info(f'Subject deleted: id={subject_id}')
@@ -78,8 +157,30 @@ def create_timetable_slot(day, start_time, end_time, subject_id, teacher_id, roo
     if not all([day, start_time, end_time, subject_id]):
         return None, 'Day, time, and subject are required.'
 
-    if start_time >= end_time:
+    if day not in {
+        'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
+    }:
+        return None, 'Select a valid day.'
+
+    try:
+        start = datetime.strptime(start_time, '%H:%M').time()
+        end = datetime.strptime(end_time, '%H:%M').time()
+        subject_id = int(subject_id)
+        teacher_id = int(teacher_id) if teacher_id else None
+    except (TypeError, ValueError):
+        return None, 'Enter a valid subject and time.'
+
+    if start >= end:
         return None, 'Start time must be before end time.'
+    subject = db.session.get(Subject, subject_id)
+    if not subject:
+        return None, 'Select a valid subject.'
+    if teacher_id is not None:
+        teacher = db.session.get(User, teacher_id)
+        if not teacher or teacher.role != 'teacher':
+            return None, 'Select a valid teacher.'
+    else:
+        teacher_id = subject.teacher_id
 
     slot = TimetableSlot(
         day=day,
@@ -90,7 +191,11 @@ def create_timetable_slot(day, start_time, end_time, subject_id, teacher_id, roo
         room=room or ''
     )
     db.session.add(slot)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return None, 'Could not save the timetable slot.'
     logger.info(f'Timetable slot created: {day} {start_time}-{end_time}')
     return slot, None
 

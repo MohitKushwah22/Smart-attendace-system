@@ -7,8 +7,20 @@ services:
       - "5000:5000"
     environment:
       - FLASK_ENV=production
-      - SECRET_KEY=${SECRET_KEY:-production-secret-key-change-me}
-      - DATABASE_URL=postgresql://smartattend:smartattend@db:5432/attendance_db
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
+      - DB_DRIVERNAME=postgresql+psycopg2
+      - DB_USERNAME=${DB_USERNAME:?Set DB_USERNAME in .env}
+      - DB_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      - DB_NAME=${DB_NAME:?Set DB_NAME in .env}
+      - DB_HOST=db
+      - DB_PORT=5432
+      - APP_BASE_URL=${APP_BASE_URL:?Set APP_BASE_URL in .env}
+      - MAIL_SERVER=${MAIL_SERVER:?Set MAIL_SERVER in .env}
+      - MAIL_PORT=${MAIL_PORT:-587}
+      - MAIL_USE_TLS=${MAIL_USE_TLS:-True}
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+      - MAIL_DEFAULT_SENDER=${MAIL_DEFAULT_SENDER:?Set MAIL_DEFAULT_SENDER in .env}
     depends_on:
       - db
     volumes:
@@ -19,9 +31,9 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      - POSTGRES_USER=smartattend
-      - POSTGRES_PASSWORD=smartattend
-      - POSTGRES_DB=attendance_db
+      - POSTGRES_USER=${DB_USERNAME:?Set DB_USERNAME in .env}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      - POSTGRES_DB=${DB_NAME:?Set DB_NAME in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     restart: unless-stopped

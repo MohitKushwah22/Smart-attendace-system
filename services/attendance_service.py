@@ -47,7 +47,7 @@ def mark_attendance(student_id, lecture_id, confidence):
         return False, str(e)
 
 
-def get_attendance_records(date_filter=None, lecture_id=None):
+def get_attendance_records(date_filter=None, lecture_id=None, teacher_id=None, student_id=None):
     """
     Retrieve attendance records with student, lecture, and subject info.
     Returns list of dicts for template rendering.
@@ -74,15 +74,24 @@ def get_attendance_records(date_filter=None, lecture_id=None):
         query = query.filter(Lecture.date == date_filter)
     if lecture_id:
         query = query.filter(Attendance.lecture_id == lecture_id)
+    if teacher_id is not None:
+        query = query.filter(Lecture.teacher_id == teacher_id)
+    if student_id is not None:
+        query = query.filter(Attendance.student_id == student_id)
 
     query = query.order_by(Lecture.start_time, Student.name)
     results = query.all()
     return [dict(r._mapping) for r in results]
 
 
-def get_today_attendance_count():
+def get_today_attendance_count(teacher_id=None, student_id=None):
     """Count how many attendance records exist for today."""
     today = datetime.date.today().strftime("%Y-%m-%d")
-    return db.session.query(Attendance).join(
+    query = db.session.query(Attendance).join(
         Lecture, Attendance.lecture_id == Lecture.id
-    ).filter(Lecture.date == today).count()
+    ).filter(Lecture.date == today)
+    if teacher_id is not None:
+        query = query.filter(Lecture.teacher_id == teacher_id)
+    if student_id is not None:
+        query = query.filter(Attendance.student_id == student_id)
+    return query.count()

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Student Access - Smart Attendance{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl">
+    <div class="mb-8">
+        <h2 class="text-2xl font-bold text-gray-800">Student Access & Enrollment</h2>
+        <p class="text-sm text-gray-500 mt-1">{{ student.name }} · {{ student.roll_number }}</p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <form method="POST" action="{{ url_for('students.manage_student_access', student_id=student.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="mb-6">
+                <label for="subject_ids" class="block text-sm font-semibold text-gray-700 mb-1.5">Assigned Subjects</label>
+                <select id="subject_ids" name="subject_ids" multiple class="w-full min-h-40 border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary outline-none bg-white">
+                    {% for subject in subjects %}
+                    <option value="{{ subject.id }}" {% if subject in student.subjects %}selected{% endif %}>{{ subject.subject_name }}</option>
+                    {% endfor %}
+                </select>
+                <p class="text-xs text-gray-500 mt-1">Attendance percentage uses lecture sessions belonging to these subjects.</p>
+            </div>
+            <div class="mb-6">
+                <label for="initial_password" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                    {% if student.account %}Reset Student Password{% else %}Set Initial Student Password{% endif %}
+                </label>
+                <input type="password" id="initial_password" name="initial_password" {% if not student.account %}required{% endif %} minlength="6" maxlength="72" autocomplete="new-password"
+                       class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                       placeholder="{% if student.account %}Leave blank to keep current password{% else %}Set a unique password for this student{% endif %}">
+                <p class="text-xs text-gray-500 mt-1">A provisioned student must change this password at first sign-in. Use a different initial password for each student.</p>
+            </div>
+            <div class="flex justify-end gap-3">
+                <a href="{{ url_for('students.list_students') }}" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Cancel</a>
+                <button type="submit" class="px-5 py-2 bg-primary text-white rounded-lg hover:bg-secondary shadow-sm">Save Access</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

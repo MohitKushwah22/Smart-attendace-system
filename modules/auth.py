@@ -51,22 +51,6 @@ def logout():
     logout_user()
     return redirect(url_for('auth.login'))
 
-# Utility route to add a default admin/teacher if needed (for initial setup)
-@auth_bp.route('/setup_admin')
-def setup_admin():
-    conn = get_db_connection()
-    # Check if any teachers exist
-    teacher = conn.execute('SELECT * FROM teachers LIMIT 1').fetchone()
-    if not teacher:
-        hashed_pw = generate_password_hash('password123', method='pbkdf2:sha256')
-        conn.execute('INSERT INTO teachers (name, email, password) VALUES (?, ?, ?)',
-                     ('Admin Teacher', 'admin@example.com', hashed_pw))
-        conn.commit()
-        conn.close()
-        return "Default teacher created. Email: admin@example.com / Password: password123"
-    conn.close()
-    return "Teachers already exist. Setup skipped."
-
 @auth_bp.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
